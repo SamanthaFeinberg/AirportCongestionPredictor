@@ -94,7 +94,7 @@ Every model package is meant to be reloadable without retraining: it contains th
 | Julia Fang | Part 2: network features |
 | Samantha Feinberg | Part 3: baselines and XGBoost |
 | Daksh Prajapati | Part 4: temporal models |
-| Jeevanram Srinivasan | Part 5: evaluation and dashboard [confirm] |
+| Jeevanram Srinivasan | Part 5: evaluation and dashboard |
 
 ## Data source
 
