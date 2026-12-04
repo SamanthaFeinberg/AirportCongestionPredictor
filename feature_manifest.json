@@ -1,0 +1,665 @@
+{
+  "feature_version": "1.0.0",
+  "dataset_version": "v1.0_2023-01_2026-08",
+  "build_seconds": 58.18,
+  "random_seed": 42,
+  "config": {
+    "project": {
+      "name": "airport_under_pressure",
+      "dataset_version": "v1.0_2023-01_2026-08",
+      "random_seed": 42
+    },
+    "paths": {
+      "raw_dir": "data/raw",
+      "external_dir": "data/external",
+      "processed_dir": "data/processed",
+      "flights_clean_dir": "data/processed/flights_clean",
+      "sample_dir": "data/processed/sample_bundle",
+      "figures_dir": "artifacts/figures",
+      "airport_overrides": "config/airport_overrides.csv"
+    },
+    "data": {
+      "bts_url_template": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{year}_{month}.zip",
+      "raw_filename_template": "bts_ontime_{year}_{month:02d}.zip",
+      "start_month": "2023-01",
+      "end_month": "2026-08",
+      "download_timeout_s": 300,
+      "download_retries": 3,
+      "ourairports_url": "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",
+      "ourairports_filename": "ourairports_airports.csv"
+    },
+    "splits": {
+      "split_on": "target_start_utc",
+      "train": [
+        "2023-01-01",
+        "2025-01-01"
+      ],
+      "validation": [
+        "2025-01-01",
+        "2026-01-01"
+      ],
+      "test": [
+        "2026-01-01",
+        "2026-09-01"
+      ]
+    },
+    "airports": {
+      "selection_rule": "top_n_by_scheduled_departures",
+      "top_n": 30,
+      "selection_split": "train",
+      "force_include": [],
+      "force_exclude": []
+    },
+    "forecast": {
+      "horizons": [
+        1,
+        2,
+        3
+      ],
+      "lookback_hours": 24,
+      "cadence": "hourly"
+    },
+    "target": {
+      "delay_threshold_min": 15,
+      "congested_rate_threshold": 0.3,
+      "min_eligible_departures": 5,
+      "sensitivity_rate_thresholds": [
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4
+      ],
+      "sensitivity_min_eligible": [
+        5,
+        10
+      ]
+    },
+    "assumptions": {
+      "cancellation_known_at": "scheduled_departure",
+      "diversion_known_at": "scheduled_arrival",
+      "schedule_known_in_advance": true
+    },
+    "sample": {
+      "n_airports": 5,
+      "days_per_split": 7
+    },
+    "network": {
+      "recent_hours": 3,
+      "output_dir": "data/features"
+    }
+  },
+  "inputs": [
+    {
+      "path": "flights_clean/year_month=2023-01/part-0.parquet",
+      "sha256": "39bdbb74e41829c485d370da481201ced0b0cd09bd3d1bfad97426e9bc800641",
+      "bytes": 24707801
+    },
+    {
+      "path": "flights_clean/year_month=2023-02/part-0.parquet",
+      "sha256": "f454ec312df88add6f6f41453ae76fac52440a4c99ba4d44e809a67154735bba",
+      "bytes": 22893742
+    },
+    {
+      "path": "flights_clean/year_month=2023-03/part-0.parquet",
+      "sha256": "5af9f0bca974ef5348e3e8594101f30f002b0ce09b14d0a9848f6669f90ddfd1",
+      "bytes": 26353378
+    },
+    {
+      "path": "flights_clean/year_month=2023-04/part-0.parquet",
+      "sha256": "f0efb7d8561b80184f7435476591dbeb08dee5b0a816d34dbe2636a5b3ea1ce5",
+      "bytes": 25423654
+    },
+    {
+      "path": "flights_clean/year_month=2023-05/part-0.parquet",
+      "sha256": "c83858a74b14261061ca4f0461c7228a084af372ba4b98325f68de995ee62352",
+      "bytes": 26330609
+    },
+    {
+      "path": "flights_clean/year_month=2023-06/part-0.parquet",
+      "sha256": "2d4d297a8892f8772e26a08b6a323decc48963b30d88e7ba6c35a44845790018",
+      "bytes": 26324971
+    },
+    {
+      "path": "flights_clean/year_month=2023-07/part-0.parquet",
+      "sha256": "6e600d8d6512bf31a236e775f66f0b0cdeaafc07df2d21249c44d933778cc699",
+      "bytes": 27510892
+    },
+    {
+      "path": "flights_clean/year_month=2023-08/part-0.parquet",
+      "sha256": "3e3f1fb13b13cbb8c0744a8e4b3462338a226dff42bd0307d6b0e7eec0a100c0",
+      "bytes": 27225809
+    },
+    {
+      "path": "flights_clean/year_month=2023-09/part-0.parquet",
+      "sha256": "eb8da2d657720fe1f41f5dc3d0300b442e2caeafdafec23e3cf4e72d32740c9e",
+      "bytes": 25859594
+    },
+    {
+      "path": "flights_clean/year_month=2023-10/part-0.parquet",
+      "sha256": "938c9f70a7f76243f7d806081867a1368771f984c9bdb1660a8c83d01e8caf93",
+      "bytes": 27036579
+    },
+    {
+      "path": "flights_clean/year_month=2023-11/part-0.parquet",
+      "sha256": "b46cae75d630a827741752fea1462027e90cc4f7b2d318f94c046c5c60c9def7",
+      "bytes": 25360373
+    },
+    {
+      "path": "flights_clean/year_month=2023-12/part-0.parquet",
+      "sha256": "a195910d6f41217b02b5561398351b87e470bc71897715e37aa4a9bb5e1ea45b",
+      "bytes": 26133463
+    },
+    {
+      "path": "flights_clean/year_month=2024-01/part-0.parquet",
+      "sha256": "d36915cddbc24e65aa33764e84f7cd10be6f28fead3d2b9fc15c4742f4fda44f",
+      "bytes": 25157534
+    },
+    {
+      "path": "flights_clean/year_month=2024-02/part-0.parquet",
+      "sha256": "4956921c5940f844b17caa4d4e68a16bc44998eece70c81308433a0c07fd73e4",
+      "bytes": 23442211
+    },
+    {
+      "path": "flights_clean/year_month=2024-03/part-0.parquet",
+      "sha256": "afebc4a156b824c0e19155518f375aa01bb06806a0f44db648fe5d99e1ee5fe6",
+      "bytes": 26848830
+    },
+    {
+      "path": "flights_clean/year_month=2024-04/part-0.parquet",
+      "sha256": "9eba2eb2a067ec98176d5f6a8d4815569776f245e97ea0ba244ee3bbec12d5ea",
+      "bytes": 26309625
+    },
+    {
+      "path": "flights_clean/year_month=2024-05/part-0.parquet",
+      "sha256": "bec2f12b3cbe93583057d8e9aca061750a1902f27aa5c733bae8b4e6e6844a7f",
+      "bytes": 27937366
+    },
+    {
+      "path": "flights_clean/year_month=2024-06/part-0.parquet",
+      "sha256": "de2d21ff32103667a99246de54b65d314d120e60f8eed7d8c5050b8e1747e8ac",
+      "bytes": 27909872
+    },
+    {
+      "path": "flights_clean/year_month=2024-07/part-0.parquet",
+      "sha256": "66ae78ab70514b9b0b1afa22ab1b20c92e2e04b13e5fa929c1fe76a042473f80",
+      "bytes": 29508256
+    },
+    {
+      "path": "flights_clean/year_month=2024-08/part-0.parquet",
+      "sha256": "522f77eeb1af26caeefc8d0ea5e10be0275f46f074629a67f693ff76e04ee98b",
+      "bytes": 28093111
+    },
+    {
+      "path": "flights_clean/year_month=2024-09/part-0.parquet",
+      "sha256": "f16c905deba336814c4059e2b15512803406df05aeff9dd0080510230625b131",
+      "bytes": 25794111
+    },
+    {
+      "path": "flights_clean/year_month=2024-10/part-0.parquet",
+      "sha256": "8bfbddb2b51b097959b3dc49a34bda6c13086e499d7ca9bb8a444095d1013cdb",
+      "bytes": 27376869
+    },
+    {
+      "path": "flights_clean/year_month=2024-11/part-0.parquet",
+      "sha256": "18dc9033352f4fb971073d39184a228f68f550e71d7e093e917b983933c81b50",
+      "bytes": 25977702
+    },
+    {
+      "path": "flights_clean/year_month=2024-12/part-0.parquet",
+      "sha256": "9acdcd17eb2f682cc92f30c5d2e9b7d9c8c5a004799e87d77c97e9e5b0a84d39",
+      "bytes": 27205257
+    },
+    {
+      "path": "flights_clean/year_month=2025-01/part-0.parquet",
+      "sha256": "4bf5c7c74ee2af8c5b0459078fa1de7dd0d42332c67ef09654702149e52621fd",
+      "bytes": 24889032
+    },
+    {
+      "path": "flights_clean/year_month=2025-02/part-0.parquet",
+      "sha256": "7156e88c5b6458d8d8158698b8e2d24f6865dda8102d2265d60342ebe0f8a25a",
+      "bytes": 23137109
+    },
+    {
+      "path": "flights_clean/year_month=2025-03/part-0.parquet",
+      "sha256": "493528d8305195119f49f825cdef1fcf2ebf28e5462714c2c9c27e16ecdb00b4",
+      "bytes": 27584704
+    },
+    {
+      "path": "flights_clean/year_month=2025-04/part-0.parquet",
+      "sha256": "287b026ed5aad0503e0f113495959c47139e5cd7e0479896d3d2f9b67a523482",
+      "bytes": 26823388
+    },
+    {
+      "path": "flights_clean/year_month=2025-05/part-0.parquet",
+      "sha256": "56f02d4a76bc58b81e96ffc400744127c7ce06cfb49cbd49046bda184fc6c4bb",
+      "bytes": 27702163
+    },
+    {
+      "path": "flights_clean/year_month=2025-06/part-0.parquet",
+      "sha256": "5e1c936de44c8d1e3841e1bdd67162abba82b5545a30502c16e9bd1a2bb0304f",
+      "bytes": 28075277
+    },
+    {
+      "path": "flights_clean/year_month=2025-07/part-0.parquet",
+      "sha256": "911d09c79e967a799281e6ada027f59ea6a41eb3353040471e8418eaa1ef1db7",
+      "bytes": 28990125
+    },
+    {
+      "path": "flights_clean/year_month=2025-08/part-0.parquet",
+      "sha256": "a8c4f78840b949abd7c244a8f34e194e8c652d7e8df13363d1a53972f1db918f",
+      "bytes": 28000140
+    },
+    {
+      "path": "flights_clean/year_month=2025-09/part-0.parquet",
+      "sha256": "ec466e986690dbaece77457fc86b250377c8787e4147f79fad4fefc6b28f532c",
+      "bytes": 25704489
+    },
+    {
+      "path": "flights_clean/year_month=2025-10/part-0.parquet",
+      "sha256": "45b4d2f79bd586cebb0f49ef61317f6bdd240eda8ca82b8f5309caf8646db9f4",
+      "bytes": 27869546
+    },
+    {
+      "path": "flights_clean/year_month=2025-11/part-0.parquet",
+      "sha256": "b7d17ba369ec9f76cdb28304039005d2f2e9c4fa3d91db2569cdf825cdf6fed4",
+      "bytes": 25935731
+    },
+    {
+      "path": "flights_clean/year_month=2025-12/part-0.parquet",
+      "sha256": "7d53070be6b9dd2c2c7a20ead441bcfda9e38bc3b55feb827d74eff901d239bf",
+      "bytes": 26992910
+    },
+    {
+      "path": "flights_clean/year_month=2026-01/part-0.parquet",
+      "sha256": "3e46686375b8e1aecfd5c6b0cbe966b18c6ccf0e65aeeb5e68be37b1ef3aba6b",
+      "bytes": 25029369
+    },
+    {
+      "path": "flights_clean/year_month=2026-02/part-0.parquet",
+      "sha256": "67de15ee9eccd42b14a871cea8ba2309efcdf204aad2d0913317ef4701f18934",
+      "bytes": 23554491
+    },
+    {
+      "path": "flights_clean/year_month=2026-03/part-0.parquet",
+      "sha256": "a62734b241ee7348d622294c92eb3f7d3cb4b540e0712dfe40619f560e01dcae",
+      "bytes": 28178658
+    },
+    {
+      "path": "flights_clean/year_month=2026-04/part-0.parquet",
+      "sha256": "3c0ad17c2b61fbb9b06ceebc0110ddbf4ae3c2c8409c9e46712a7db63661fbc8",
+      "bytes": 27569565
+    },
+    {
+      "path": "flights_clean/year_month=2026-05/part-0.parquet",
+      "sha256": "16b0c0a5661f1e1ffc6fc3d718f1a0f3fc041cb7318b2b52142ba0c48b36c4ea",
+      "bytes": 28054744
+    },
+    {
+      "path": "flights_clean/year_month=2026-06/part-0.parquet",
+      "sha256": "a5207054140281602e0dadfa8a8e13f72c81467a7d4691527b65877807e5187e",
+      "bytes": 28140139
+    },
+    {
+      "path": "flights_clean/year_month=2026-07/part-0.parquet",
+      "sha256": "696747bf00715ead9901723165d4391242d79dde7a0b47d3c6524f5fa2e357c1",
+      "bytes": 29189721
+    },
+    {
+      "path": "flights_clean/year_month=2026-08/part-0.parquet",
+      "sha256": "297ac22982e28c0da1b302aac62492fe9d0b610496619b169536b339a2eee7be",
+      "bytes": 28465900
+    },
+    {
+      "path": "forecast_index.parquet",
+      "sha256": "d3ec43ab35f3e697bf892507399773060ac567c31496fbb8ba2ba88ab5aeef84",
+      "bytes": 22094878
+    },
+    {
+      "path": "airports.parquet",
+      "sha256": "6a9d3d643da89d707c545c48610192d2a9f7257b36f4e76c5d8ce14ba6bf7dbd",
+      "bytes": 35560
+    },
+    {
+      "path": "dataset_manifest.json",
+      "sha256": "342b5762cb8b10c7dc5cf1e1c37d581d95a46595b414f8949adb4a92e856c06f",
+      "bytes": 42662
+    }
+  ],
+  "outputs": {
+    "network_features": {
+      "file": "network_features.parquet",
+      "rows": 2892060,
+      "sha256": "685c2dd63aa511fd911dd8f277f31132e6243368abb7514af1a6724e9d0ded14",
+      "bytes": 74868556,
+      "schema": [
+        {
+          "name": "airport_id",
+          "dtype": "VARCHAR"
+        },
+        {
+          "name": "forecast_time_utc",
+          "dtype": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "name": "horizon_h",
+          "dtype": "TINYINT"
+        },
+        {
+          "name": "target_start_utc",
+          "dtype": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "name": "network_scheduled_arrivals",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "network_incoming_origins",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "network_observed_origins",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "network_observed_arrivals",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "network_missing_arrivals",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "network_observation_coverage",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "network_exposure_score",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "network_weighted_delay_rate",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "network_max_origin_delay_rate",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "network_max_edge_exposure",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "network_has_missing_upstream",
+          "dtype": "BOOLEAN"
+        }
+      ]
+    },
+    "edge_exposure": {
+      "file": "edge_exposure.parquet",
+      "rows": 43738545,
+      "sha256": "b555d5cd3a1d0c104b72fc14c650f98898797b184ec6d17db3fb417981c2ae9f",
+      "bytes": 675315759,
+      "schema": [
+        {
+          "name": "airport_id",
+          "dtype": "VARCHAR"
+        },
+        {
+          "name": "origin_airport_id",
+          "dtype": "VARCHAR"
+        },
+        {
+          "name": "forecast_time_utc",
+          "dtype": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "name": "horizon_h",
+          "dtype": "TINYINT"
+        },
+        {
+          "name": "target_start_utc",
+          "dtype": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "name": "scheduled_arrivals",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "recent_origin_departures",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "recent_origin_delayed_departures",
+          "dtype": "INTEGER"
+        },
+        {
+          "name": "latest_origin_event_utc",
+          "dtype": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "name": "origin_history_covered",
+          "dtype": "BOOLEAN"
+        },
+        {
+          "name": "recent_origin_delay_rate",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "origin_rate_available",
+          "dtype": "BOOLEAN"
+        },
+        {
+          "name": "exposure_score",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "exposure_share",
+          "dtype": "DOUBLE"
+        },
+        {
+          "name": "exposure_rank",
+          "dtype": "BIGINT"
+        }
+      ]
+    },
+    "network_edges_training": {
+      "file": "network_edges_training.parquet",
+      "rows": 7093,
+      "sha256": "c0e53fc4b29f6965454254910312012503785751630514d7baefe8b005381e35",
+      "bytes": 33896,
+      "schema": [
+        {
+          "name": "origin_airport_id",
+          "dtype": "VARCHAR"
+        },
+        {
+          "name": "dest_airport_id",
+          "dtype": "VARCHAR"
+        },
+        {
+          "name": "training_scheduled_flights",
+          "dtype": "BIGINT"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "forecast_keys_unique": true,
+    "flight_ids_unique": true,
+    "source_months_contiguous": true,
+    "all_forecast_rows_preserved": true,
+    "schedule_counts_match_part1": true,
+    "origin_events_strictly_before_cutoff": true,
+    "positive_exposure_shares_sum_to_one": true
+  },
+  "join_keys": [
+    "airport_id",
+    "forecast_time_utc",
+    "horizon_h"
+  ],
+  "edge_keys": [
+    "airport_id",
+    "forecast_time_utc",
+    "horizon_h",
+    "origin_airport_id"
+  ],
+  "ordered_model_features": [
+    "network_scheduled_arrivals",
+    "network_incoming_origins",
+    "network_observed_origins",
+    "network_observed_arrivals",
+    "network_missing_arrivals",
+    "network_observation_coverage",
+    "network_exposure_score",
+    "network_weighted_delay_rate",
+    "network_max_origin_delay_rate",
+    "network_max_edge_exposure",
+    "network_has_missing_upstream"
+  ],
+  "feature_definitions": {
+    "network_scheduled_arrivals": {
+      "unit": "count",
+      "definition": "All flights scheduled into target hour, including eventual cancellations.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_incoming_origins": {
+      "unit": "count",
+      "definition": "Distinct origins with a scheduled arrival in target hour.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_observed_origins": {
+      "unit": "count",
+      "definition": "Incoming origins with a usable recent departure delay rate.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_observed_arrivals": {
+      "unit": "count",
+      "definition": "Scheduled arrivals from origins with a usable recent rate.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_missing_arrivals": {
+      "unit": "count",
+      "definition": "Scheduled arrivals from origins without a usable recent rate.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_observation_coverage": {
+      "unit": "fraction",
+      "definition": "Observed-origin scheduled arrivals / all scheduled arrivals; null if none.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_exposure_score": {
+      "unit": "index",
+      "definition": "Sum of N * R over observed origins; null if arrivals exist but no origin is observed; zero if no arrivals.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_weighted_delay_rate": {
+      "unit": "fraction",
+      "definition": "Exposure / observed-origin scheduled arrivals; null if no observed arrivals.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_max_origin_delay_rate": {
+      "unit": "fraction",
+      "definition": "Maximum usable origin rate; null if no observed origin.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_max_edge_exposure": {
+      "unit": "index",
+      "definition": "Largest observed N * R; null if no observed origin, zero if no arrivals.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    },
+    "network_has_missing_upstream": {
+      "unit": "boolean",
+      "definition": "At least one scheduled arrival has an unavailable origin rate.",
+      "availability": "forecast_time_utc; schedules assumed known, observed departures strictly before cutoff"
+    }
+  },
+  "recent_origin_rate": "Pooled delayed departures / departures with valid outcomes in [t-3h,t); delay >= 15 minutes.",
+  "missingness": "No eligible departures or incomplete source-boundary history => null rate and score. Zero observed delays => rate 0. Shares null when total observed exposure is zero. Partial exposure must be read with coverage.",
+  "coverage_policy": "First local source midnight + 24h boundary buffer + recent_hours. Last local source midnight is the upper cutoff. Extreme delays from before source coverage may remain unobserved.",
+  "assumptions": [
+    "Retrospective BTS simulation; final schedule assumed known at forecast time.",
+    "Departure outcome available immediately at actual gate departure; no reporting lag modeled.",
+    "Scheduled counts include eventual cancellations and diversions; no future outcome filters.",
+    "Training route counts are for overview only and are not model inputs.",
+    "Exposure is neither causal impact, expected delayed arrivals, nor model attribution."
+  ],
+  "weather": {
+    "included": false,
+    "reason": "Optional; no weather observations with availability timestamps supplied. BTS weather_delay_min is retrospective and is excluded."
+  },
+  "environment": {
+    "duckdb": "2.0.0",
+    "pyarrow": "26.0.1",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "python": "3.12.14"
+  },
+  "edge_column_definitions": {
+    "airport_id": {
+      "unit": "identifier",
+      "definition": "Destination airport ID; string shared with Part 1."
+    },
+    "origin_airport_id": {
+      "unit": "identifier",
+      "definition": "Incoming origin airport ID; string shared with Part 1."
+    },
+    "forecast_time_utc": {
+      "unit": "UTC timestamp",
+      "definition": "Hourly forecast issuance cutoff."
+    },
+    "horizon_h": {
+      "unit": "hours",
+      "definition": "Forecast lead time: 1, 2, or 3."
+    },
+    "target_start_utc": {
+      "unit": "UTC timestamp",
+      "definition": "Start of the one-hour target interval; forecast time plus horizon."
+    },
+    "scheduled_arrivals": {
+      "unit": "count",
+      "definition": "Flights scheduled from this origin into the target interval, including eventual cancellations."
+    },
+    "recent_origin_departures": {
+      "unit": "count",
+      "definition": "Valid actual departure outcomes in the recent window; may be partial when coverage is false."
+    },
+    "recent_origin_delayed_departures": {
+      "unit": "count",
+      "definition": "Recent valid departures at or above the delay threshold; may be partial when coverage is false."
+    },
+    "latest_origin_event_utc": {
+      "unit": "UTC timestamp",
+      "definition": "Latest actual departure contributing to recent counts, strictly before issuance; null for no observations."
+    },
+    "origin_history_covered": {
+      "unit": "boolean",
+      "definition": "Forecast cutoff falls within the documented reliable source coverage interval."
+    },
+    "recent_origin_delay_rate": {
+      "unit": "fraction",
+      "definition": "Recent delayed / eligible departures when covered and denominator > 0; otherwise null."
+    },
+    "origin_rate_available": {
+      "unit": "boolean",
+      "definition": "Recent rate is non-null."
+    },
+    "exposure_score": {
+      "unit": "index",
+      "definition": "Scheduled arrivals multiplied by recent origin delay rate; null if rate unavailable."
+    },
+    "exposure_share": {
+      "unit": "fraction",
+      "definition": "Score / total observed incoming exposure before any top-k filtering; null if missing or total is zero."
+    },
+    "exposure_rank": {
+      "unit": "rank",
+      "definition": "Descending score among observed origins, deterministic origin-ID tie break; null if rate unavailable."
+    }
+  },
+  "route_column_definitions": {
+    "origin_airport_id": "Directed route origin; string airport ID",
+    "dest_airport_id": "Directed route destination; string airport ID",
+    "training_scheduled_flights": "Count of scheduled departures in the UTC training interval; visualization only, not a forecast-time model feature"
+  }
+}
