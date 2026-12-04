@@ -1,0 +1,129 @@
+table,column,dtype,unit,description,availability_rule
+flights_clean,flight_uid,uint64,,"Stable hash of date, carrier, flight number, origin, dest, CRS dep time",key / metadata
+flights_clean,flight_date_local,date32[day],date,Scheduled departure date in origin local time (BTS FlightDate),schedule-known: available at any forecast time (schedule assumption)
+flights_clean,carrier,large_string,,Reporting airline code,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,flight_number,int32,,Flight number,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,tail_number,large_string,,Aircraft tail number as finally recorded,final assignment; not guaranteed known before departure
+flights_clean,origin_airport_id,large_string,,BTS stable origin airport ID (string),key / metadata
+flights_clean,origin_iata,large_string,,Origin IATA code,key / metadata
+flights_clean,dest_airport_id,large_string,,BTS stable destination airport ID (string),key / metadata
+flights_clean,dest_iata,large_string,,Destination IATA code,key / metadata
+flights_clean,sched_dep_utc,"timestamp[ns, tz=UTC]",UTC,Scheduled gate departure,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,actual_dep_utc,"timestamp[ns, tz=UTC]",UTC,Actual gate departure = sched_dep_utc + dep_delay_min,known at actual_dep_utc
+flights_clean,wheels_off_utc,"timestamp[ns, tz=UTC]",UTC,actual_dep_utc + taxi_out_min,known at wheels_off_utc
+flights_clean,sched_arr_utc,"timestamp[ns, tz=UTC]",UTC,Scheduled gate arrival,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,actual_arr_utc,"timestamp[ns, tz=UTC]",UTC,Actual gate arrival = sched_arr_utc + arr_delay_min (NaT if cancelled/diverted),known at actual_arr_utc
+flights_clean,wheels_on_utc,"timestamp[ns, tz=UTC]",UTC,actual_arr_utc - taxi_in_min,known at actual_arr_utc
+flights_clean,sched_dep_hour_utc,"timestamp[ns, tz=UTC]",UTC,Scheduled departure floored to the hour (target assignment hour),schedule-known: available at any forecast time (schedule assumption)
+flights_clean,sched_arr_hour_utc,"timestamp[ns, tz=UTC]",UTC,Scheduled arrival floored to the hour,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,dep_delay_min,double,minutes,Departure delay (negative = early); NaN if cancelled,known at actual_dep_utc
+flights_clean,arr_delay_min,double,minutes,Arrival delay; NaN if cancelled or diverted,known at actual_arr_utc
+flights_clean,taxi_out_min,double,minutes,Taxi-out time,known at wheels_off_utc
+flights_clean,taxi_in_min,double,minutes,Taxi-in time,known at actual_arr_utc
+flights_clean,crs_elapsed_min,double,minutes,Scheduled block time,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,actual_elapsed_min,double,minutes,Actual block time,known at actual_arr_utc
+flights_clean,air_time_min,double,minutes,Airborne time,known at wheels_on_utc
+flights_clean,distance_mi,double,miles,Great-circle distance,schedule-known: available at any forecast time (schedule assumption)
+flights_clean,cancelled,bool,bool,Flight cancelled,assumed known at sched_dep_utc
+flights_clean,cancellation_code,large_string,,"A carrier, B weather, C NAS, D security",retrospective only - NOT available operationally; do not use as a feature
+flights_clean,diverted,bool,bool,Flight diverted,assumed known at sched_arr_utc
+flights_clean,carrier_delay_min,double,minutes,Delay minutes attributed to carrier,retrospective only - NOT available operationally; do not use as a feature
+flights_clean,weather_delay_min,double,minutes,Delay minutes attributed to weather,retrospective only - NOT available operationally; do not use as a feature
+flights_clean,nas_delay_min,double,minutes,Delay minutes attributed to the national airspace system,retrospective only - NOT available operationally; do not use as a feature
+flights_clean,security_delay_min,double,minutes,Delay minutes attributed to security,retrospective only - NOT available operationally; do not use as a feature
+flights_clean,late_aircraft_delay_min,double,minutes,Delay minutes attributed to late inbound aircraft,retrospective only - NOT available operationally; do not use as a feature
+flights_clean,crs_dep_hhmm,int16,hhmm local,Raw scheduled departure clock value (audit),schedule-known: available at any forecast time (schedule assumption)
+flights_clean,dep_hhmm,int16,hhmm local,Raw actual departure clock value (audit),known at actual_dep_utc
+flights_clean,crs_arr_hhmm,int16,hhmm local,Raw scheduled arrival clock value (audit),schedule-known: available at any forecast time (schedule assumption)
+flights_clean,arr_hhmm,int16,hhmm local,Raw actual arrival clock value (audit),known at actual_arr_utc
+flights_clean,flag_dep_2400,bool,bool,CRSDepTime was 2400 (midnight at end of day),key / metadata
+flights_clean,flag_dep_dst_ambiguous,bool,bool,Scheduled departure in the repeated fall-back hour; first occurrence used,key / metadata
+flights_clean,flag_dep_dst_nonexistent,bool,bool,Scheduled departure in the skipped spring-forward hour; shifted forward,key / metadata
+flights_clean,flag_arr_dst_adjusted,bool,bool,Scheduled arrival needed a DST adjustment,key / metadata
+flights_clean,flag_arr_date_mismatch,bool,bool,Resolved sched arrival differs from dep + CRSElapsedTime by > 5 min,key / metadata
+flights_clean,flag_dep_clock_mismatch,bool,bool,actual_dep_utc local clock disagrees with raw DepTime,key / metadata
+flights_clean,flag_missing_timezone,bool,bool,Origin or destination time zone unknown (timestamps NaT),key / metadata
+flights_clean,flag_extreme_delay,bool,bool,"Delay outside [-120, 2880] min (dep) or [-180, 2880] (arr); kept",key / metadata
+flights_clean,flag_outside_file_month,bool,bool,FlightDate not in the month of its source file,key / metadata
+flights_clean,source_file,large_string,,Raw file the record came from,key / metadata
+airports,airport_id,large_string,,BTS stable airport ID (string),key / metadata
+airports,airport_iata,large_string,,IATA display code,key / metadata
+airports,name,large_string,,Airport name (OurAirports),key / metadata
+airports,city,large_string,,City name as reported by BTS,key / metadata
+airports,state,large_string,,State as reported by BTS,key / metadata
+airports,latitude,double,degrees,Latitude (OurAirports),key / metadata
+airports,longitude,double,degrees,Longitude (OurAirports),key / metadata
+airports,time_zone,large_string,IANA,IANA time zone from coordinates (timezonefinder) or override,key / metadata
+airports,metadata_source,large_string,,ourairports / override / missing,key / metadata
+airports,train_sched_departures,int64,count,Scheduled departures in the selection split,key / metadata
+airports,is_selected,bool,bool,In the modeled airport set (top_n by train scheduled departures),key / metadata
+airports,selection_rank,int32,rank,Rank by train scheduled departures,key / metadata
+airport_hour,airport_id,large_string,,Airport,key / metadata
+airport_hour,airport_iata,large_string,,Airport code,key / metadata
+airport_hour,hour_start_utc,"timestamp[us, tz=UTC]",UTC,Start of the completed hour,key / metadata
+airport_hour,hour_end_utc,"timestamp[us, tz=UTC]",UTC,End of the hour = moment the row becomes available,key / metadata
+airport_hour,sched_dep_count,double,count,Departures scheduled in the hour (incl. cancelled),schedule-known: available at any forecast time (schedule assumption)
+airport_hour,dep_cancelled_count,double,count,Scheduled departures in the hour that were cancelled,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,departed_count,double,count,Flights that left the gate during the hour,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_delay_mean_departed,double,minutes,Mean departure delay of flights that left during the hour,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_delay15_count_departed,double,count,Flights that left during the hour >= 15 min late,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_delay15_rate_departed,double,rate 0-1,Share of flights that left during the hour >= 15 min late,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_sched_known_delay15_count,double,count,Scheduled in the hour; known at hour end to be >= 15 min late,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_sched_known_ontime_count,double,count,Scheduled in the hour; departed < 15 min late before hour end,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_sched_pending_count,double,count,Scheduled in the hour; status not yet resolved at hour end,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_sched_known_delay15_rate,double,rate 0-1,"known_delay15 / (known_delay15 + known_ontime); partial, as of hour end",observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_backlog_end,double,count,"Scheduled before hour end, not cancelled, not yet departed",observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,dep_overdue15_end,double,count,Backlog flights already >= 15 min past scheduled departure,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,taxi_out_mean,double,minutes,Mean taxi-out of flights with wheels-off in the hour,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,sched_arr_count,double,count,Arrivals scheduled in the hour (incl. cancelled),schedule-known: available at any forecast time (schedule assumption)
+airport_hour,arr_cancelled_count,double,count,Scheduled arrivals in the hour that were cancelled,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,arr_diverted_count,double,count,Scheduled arrivals in the hour that diverted,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,arrived_count,double,count,Flights that reached the gate during the hour,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,arr_delay_mean_arrived,double,minutes,Mean arrival delay of flights arriving in the hour,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,arr_delay15_count_arrived,double,count,Arrivals in the hour >= 15 min late,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,arr_delay15_rate_arrived,double,rate 0-1,Share of arrivals in the hour >= 15 min late,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,arr_overdue15_end,double,count,"Inbound flights >= 15 min past scheduled arrival, not yet arrived",observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,taxi_in_mean,double,minutes,Mean taxi-in of flights arriving in the hour,observable at hour_end_utc (use rows with hour_start_utc <= forecast_time_utc - 1h)
+airport_hour,local_hour,int16,hour 0-23,Local clock hour,schedule-known: available at any forecast time (schedule assumption)
+airport_hour,local_dow,int16,0=Mon,Local day of week,schedule-known: available at any forecast time (schedule assumption)
+airport_hour,local_month,int16,1-12,Local month,schedule-known: available at any forecast time (schedule assumption)
+airport_hour,utc_offset_min,int16,minutes,Local offset from UTC (DST-aware),schedule-known: available at any forecast time (schedule assumption)
+airport_hour,local_date,date32[day],date,Local date,schedule-known: available at any forecast time (schedule assumption)
+airport_hour,is_us_holiday,bool,bool,US federal holiday (local date),schedule-known: available at any forecast time (schedule assumption)
+airport_hour,data_available,bool,bool,Local date falls in a downloaded month,key / metadata
+airport_hour,coverage_complete,bool,bool,Local date and the previous day both covered (arrivals/backlog complete),key / metadata
+airport_hour,features_available_at_utc,"timestamp[us, tz=UTC]",UTC,Earliest time this row may be used (= hour_end_utc),key / metadata
+forecast_index,airport_id,large_string,,Airport,key / metadata
+forecast_index,airport_iata,large_string,,Airport code,key / metadata
+forecast_index,forecast_time_utc,"timestamp[us, tz=UTC]",UTC,Time the forecast is issued (top of the hour),key / metadata
+forecast_index,horizon_h,int8,hours,"1, 2 or 3",key / metadata
+forecast_index,target_start_utc,"timestamp[us, tz=UTC]",UTC,forecast_time_utc + horizon_h,key / metadata
+forecast_index,target_end_utc,"timestamp[us, tz=UTC]",UTC,target_start_utc + 1h,key / metadata
+forecast_index,split,large_string,,"train / validation / test, by target_start_utc",key / metadata
+forecast_index,history_hours_complete,int16,hours,Previous 24 hours with coverage_complete,key / metadata
+forecast_index,forecast_local_hour,int16,hour,Local hour at forecast time,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_local_hour,int16,hour,Local hour of the target interval,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_local_dow,int16,0=Mon,Local day of week of the target interval,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_local_month,int16,1-12,Local month of the target interval,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_local_date,date32[day],date,Local date of the target interval,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_is_us_holiday,bool,bool,Target local date is a US federal holiday,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_sched_dep_count,int32,count,Departures scheduled in the target hour,schedule-known: available at any forecast time (schedule assumption)
+forecast_index,target_sched_arr_count,int32,count,Arrivals scheduled in the target hour,schedule-known: available at any forecast time (schedule assumption)
+labels,airport_id,large_string,,Airport,key / metadata
+labels,forecast_time_utc,"timestamp[us, tz=UTC]",UTC,Forecast issue time,key / metadata
+labels,horizon_h,int8,hours,"1, 2 or 3",key / metadata
+labels,target_start_utc,"timestamp[ns, tz=UTC]",UTC,Target hour start,key / metadata
+labels,split,large_string,,train / validation / test,key / metadata
+labels,y_true,int8,0/1,1 if congested; <NA> if target_valid is False,TARGET - never use as a feature
+labels,target_valid,bool,bool,Outcome can be scored,TARGET - never use as a feature
+labels,invalid_reason,string,,insufficient_volume / outside_data_coverage / outside_splits,TARGET - never use as a feature
+labels,n_sched_dep,int32,count,Departures scheduled in the target hour,TARGET - never use as a feature
+labels,n_cancelled,int32,count,...cancelled (reported separately; not part of y_true),TARGET - never use as a feature
+labels,n_diverted,int32,count,...diverted (still eligible: they departed),TARGET - never use as a feature
+labels,n_missing_outcome,int32,count,Not cancelled but no departure delay recorded,TARGET - never use as a feature
+labels,n_eligible,int32,count,Denominator: non-cancelled departures with a valid delay,TARGET - never use as a feature
+labels,n_delay15,int32,count,Numerator: eligible departures with delay >= threshold,TARGET - never use as a feature
+labels,delay15_rate,double,rate 0-1,n_delay15 / n_eligible,TARGET - never use as a feature
+labels,cancel_rate,double,rate 0-1,n_cancelled / n_sched_dep,TARGET - never use as a feature
+labels,outcome_final_utc,"timestamp[ns, tz=UTC]",UTC,When this outcome became fully known; a lagged label may be used as a feature only if outcome_final_utc <= forecast_time_utc,TARGET - never use as a feature
+labels,label_definition,large_string,,Target rule identifier,key / metadata
