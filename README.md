@@ -52,7 +52,7 @@ Congested hours were 26% of train, 28% of validation and 35% of test, so AP shou
 
 - **Source:** U.S. Bureau of Transportation Statistics (BTS) Reporting Carrier On-Time Performance, all U.S. domestic flights reported, Jan 2023 to Aug 2026 (about 25.7M flights, about 964k airport-hours for the 30 selected airports).
 - **Airports:** the top 30 by scheduled departure volume in the training period. Flights connecting to the wider network are kept for the upstream calculations.
-- **Not included in this repository:** the raw and processed data are large. [Describe where to get them, e.g. download instructions or shared drive.]
+- **Not included in this repository:** the raw and processed data are large. We took data from a publically available Kaggle dataset and cleaned it up. We then held our processed data locally to run tests.
 - Timestamps are stored in UTC. Airport IDs are strings.
 
 ## Approach
@@ -74,7 +74,6 @@ All features use only information available at forecast time. A flight still in 
 
 - Run the walkthrough notebooks in `notebooks/` for each part. Loading the saved artifacts does not download data or retrain models.
 - Part 3 (baselines and XGBoost): the notebook trains only if saved validation predictions do not exist. Set `REBUILD = True` to force a retrain. Set `GENERATE_TEST = True` only after settings and thresholds are frozen, because test rows are never used for fitting, tuning or thresholds.
-- [Add the command to launch the dashboard, e.g. `streamlit run app/<file>.py`.]
 
 Every model package is meant to be reloadable without retraining: it contains the fitted model, preprocessing, ordered feature schema, metadata, validation-selected thresholds and a small smoke test that reproduces its predictions.
 
@@ -101,6 +100,3 @@ Every model package is meant to be reloadable without retraining: it contains th
 
 U.S. Bureau of Transportation Statistics. *Reporting Carrier On-Time Performance.* https://www.transtats.bts.gov/
 
-## License
-
-[Add a license, or state "For academic use."]
