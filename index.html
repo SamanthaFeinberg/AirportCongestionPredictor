@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airport Under Pressure</title>
+<meta name="description" content="Forecasting departure congestion one to three hours ahead at 30 major U.S. airports.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#1d2733;--mut:#5b6b7c;--acc:#bf5700;--navy:#14365f;--card:#f7f9fb;--line:#dde3ea}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.75 Georgia,serif}
+nav,figcaption,table,.meta,.ph{font-family:Helvetica,Arial,sans-serif}
+h1,h2,h3{font-family:"Fredoka","Trebuchet MS",Verdana,sans-serif;font-weight:600;letter-spacing:.2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+header{background:var(--bg);border-bottom:1px solid var(--line);padding:40px 0 28px;text-align:center}
+header img{max-width:100%;border-radius:10px;margin-bottom:24px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.1;margin:0 0 10px;color:var(--navy)}
+.sub{font-size:21px;color:var(--acc);margin:0 0 14px}.meta{font-size:15px;color:var(--mut);margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+nav a{display:inline-block;padding:12px 11px;font-size:14px;color:var(--mut);text-decoration:none}
+nav a:hover{color:var(--acc)}
+h2{font-size:30px;color:var(--navy);margin:56px 0 12px;padding-top:8px;border-top:3px solid var(--acc);display:inline-block}
+h3{font-size:21px;margin:30px 0 6px}a{color:var(--acc)}
+figure{margin:32px 0}figure img{max-width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin:auto}
+figcaption{font-size:14px;line-height:1.5;color:var(--mut);margin-top:8px}
+.ph{padding:48px 16px;text-align:center;background:var(--card);border:2px dashed var(--line);border-radius:8px;color:var(--mut);font-size:14px}
+.tw{overflow-x:auto;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--navy);color:var(--bg);text-align:left}th,td{padding:9px 12px;border-bottom:1px solid var(--line)}
+.callout{background:var(--card);border-left:5px solid var(--acc);padding:14px 18px;border-radius:0 8px 8px 0;margin:22px 0}
+pre{background:var(--card);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}
+footer{margin:64px 0 40px;font:14px/1.5 Helvetica,Arial,sans-serif;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<img src="images/header-network.png" alt="The 120 busiest directed training routes among the 30 selected airports">
+<h1>Airport Under Pressure</h1>
+<p class="sub">Forecasting departure congestion one to three hours ahead</p>
+<p class="meta">Jessica North · Julia Fang · Samantha Feinberg · Daksh Manojkumar Prajapati · Jeeva Srinivasan</p>
+<p class="meta" style="margin-top:14px"><em>Header image. The 120 busiest directed training routes among the 30 selected airports. Route width represents scheduled traffic; features retain origins across the wider network.</em></p>
+</div></header>
+<nav><div class="wrap">
+<a href="#abstract">Abstract</a><a href="#why">Why</a><a href="#background">Background</a><a href="#data">Data</a><a href="#definition">Definition</a><a href="#features">Features</a><a href="#upstream">Upstream</a><a href="#models">Models</a><a href="#results">Results</a><a href="#network">Network</a><a href="#alerts">Alerts</a><a href="#dashboard">Dashboard</a><a href="#lessons">Lessons</a><a href="#repro">Reproducibility</a><a href="#refs">References</a>
+</div></nav>
+<main class="wrap">
+
+<h2 id="abstract">Abstract</h2>
+<p>Can an airport recognize a difficult departure hour before it begins? We built a retrospective forecasting system that estimates congestion risk one, two, and three hours ahead at 30 major U.S. airports. Using 25.7 million flight records from January 2023 through August 2026, we transformed individual flights into airport-hour histories, added schedule-based upstream disruption features, and compared eight models under a chronological evaluation design. An hour is congested when at least 30% of eligible departures leave 15 or more minutes late, with at least five eligible departures.</p>
+<p>The three-model multilayer perceptron (MLP) average achieved the highest held-out average precision: 0.854, 0.840, and 0.830 across the three horizons. XGBoost was the strongest baseline, while adding upstream features to the original transformer produced no clear incremental gain. Our dashboard connects these forecasts to national risk maps and airport-level network context. The results support a prospective pilot, with careful attention to data availability, changing congestion rates, and the operational cost of alerts.</p>
+
+<h2 id="why">Why forecast an airport hour</h2>
+<p>Imagine an operations team looking at the next three hours of departures. A ranking of airports likely to face widespread delays could help the team decide where to investigate first, review inbound aircraft conditions, and prepare passenger or staffing responses. A useful warning needs to arrive before the disruption is obvious, and it must use only information that could have been available when issued.</p>
+<p>Our project asks two questions. First, how much predictive value can we obtain from recent airport conditions and the published schedule? Second, does information about connected upstream airports improve the forecast beyond that local history? The second question is plausible because a destination depends on aircraft and operations elsewhere in the network. But, we know that plausibility alone doesn’t establish predictive benefit.</p>
+<h2 id="background">Background and related work</h2>
+<p>Fleurquin, Ramasco, and Eguíluz studied systemic delay propagation in the U.S. airport network, motivating the idea that disruption should be examined beyond a single airport. Our task is narrower: predict whether a particular future departure hour crosses a defined delay-rate threshold. We do not reproduce their propagation model or infer causal effects between airports. [R1]</p>
+<p>We compare models of increasing flexibility. Logistic regression tests whether a weighted combination of observed conditions is sufficient. XGBoost learns nonlinear interactions through boosted trees, making it a strong benchmark for engineered operational features. Transformers use attention to combine information across a sequence; the original architecture was introduced for sequence transduction, while our project applies temporal attention to hourly airport histories. A flattened-history MLP provides an alternative that does not require attention. [R2, R3]</p>
+<h3>What the project contributes</h3>
+<p>The contribution is an integrated forecasting and evaluation workflow: an explicit forecast-time data contract, a transparent upstream exposure index, a controlled local-versus-network transformer comparison, and a dashboard that separates observed outcomes from predicted probabilities. The project also retains missingness and target-validity information, so quiet or unscorable hours are not silently treated as successful negative predictions.</p>
+<div class="tw"><table><tr><th>Workstream</th><th>Team member</th><th>Role in the project</th></tr>
+<tr><td>Data pipeline</td><td>Jessica</td><td>Flight cleaning, airport hours, labels and splits</td></tr>
+<tr><td>Network features</td><td>Julia</td><td>Upstream exposure and route context</td></tr>
+<tr><td>Baselines</td><td>Samantha</td><td>Persistence, historical rate, logistic regression and XGBoost</td></tr>
+<tr><td>Temporal models</td><td>Daksh</td><td>Transformer variants and temporal model experiments</td></tr>
+<tr><td>Integration</td><td>Jeeva</td><td>Evaluation, inference and dashboard</td></tr></table></div>
+<p><small>Workstream assignments follow the project outline; model findings follow the final presentation and saved evaluation artifacts. [P1, P2, P4]</small></p>
+
+<h2 id="data">The data behind the forecasts</h2>
+<p>The data source is BTS Reporting Carrier On-Time Performance for U.S. domestic flights reported by participating carriers. The project manifest specifies monthly ZIP downloads from TranStats and an OurAirports metadata source. This scope should not be interpreted as a census of every U.S. flight. BTS records scheduled and actual operational times, delays, cancellations, diversions, and related flight attributes. [R4, P5, P8]</p>
+<p>The frozen dataset covers 44 consecutive months, January 2023 through August 2026. Monthly processing and Parquet storage make the flight-level data manageable. The 30 modeled airports were selected by scheduled departure volume in 2023–2024, avoiding selection based on future test traffic. Flights connecting them to other airports remain available for upstream calculations. [P8]</p>
+<figure><img src="images/fig1-scheduled-volume.png" alt="Heatmap of scheduled departure volume by airport and month"><figcaption><b>Figure 1.</b> Scheduled departure volume by airport and month. All 44 source months are present. Darker cells indicate more scheduled departures per day, not a higher congestion rate. Source: supplied Part 1 figure. [P6]</figcaption></figure>
+<p>The quality report records 25,657,311 cleaned flights, 964,080 airport-hour rows, and 2,892,060 forecast-horizon rows. It reports 391,059 cancellations and 69,250 diversions. No exact or key duplicates were removed in this build. One renamed airport (Palm Beach, listed under a new code in OurAirports) initially lacked a time zone; the quality report flagged it, and an override restored timestamps for all flights. These checks establish coverage and accounting consistency; they do not eliminate the retrospective availability assumptions discussed later. [P5]</p>
+
+<h2 id="definition">Defining the prediction and the split</h2>
+<p>Each forecast is identified by airport, issue time in UTC, and horizon h in {1, 2, 3}. The target starts h hours after issuance and lasts one hour. Thus, a forecast issued at 10:00 predicts 11:00–12:00, 12:00–13:00, and 13:00–14:00 separately. The three outputs are not the probability of any disruption within an expanding window.</p>
+<figure><img src="images/fig2-forecast-timeline.png" alt="Timeline of a forecast issued at 10:00"><figcaption><b>Figure 2.</b> Historical observations end at issuance; schedules describe future target hours under the known-schedule assumption. The 10:00–11:00 hour is not a target; the nearest forecast looks one full hour ahead. Diagram based on the shared project definition. [P2, P5]</figcaption></figure>
+<h3>A label that can be audited</h3>
+<p>For a target hour, let n be the number of non-cancelled departures with valid departure-delay outcomes, grouped by scheduled departure time. Let d count those delayed by at least 15 minutes. The label is 1 when n is at least 5 and d/n is at least 0.30; it is 0 when n is at least 5 and the rate is below 0.30. Otherwise, the target is unavailable. Cancellations are tracked separately and excluded from this denominator.</p>
+<p>Grouping by scheduled time prevents a late flight from moving into a later target simply because it departed late. The five-flight minimum limits unstable rates from very small samples. In this dataset, 270,903 target hours, about 28.1% of the full grid, have insufficient volume. Calling those hours uncongested would change the task and make performance appear easier. [P5, P8]</p>
+<h3>Split by target start</h3>
+<div class="tw"><table><tr><th>Split</th><th>Period</th><th>Eligible target hours</th><th>Purpose</th></tr>
+<tr><td>Training</td><td>2023–2024</td><td>380,073</td><td>Fit model parameters and preprocessing</td></tr>
+<tr><td>Validation</td><td>2025</td><td>188,166</td><td>Select configurations and alert thresholds</td></tr>
+<tr><td>Test</td><td>Jan–Aug 2026</td><td>124,759</td><td>Evaluate frozen models</td></tr></table></div>
+<p>Counts are distinct eligible airport target hours before the all-model prediction intersection. They must not be confused with forecast rows repeated across horizons. [P5]</p>
+<p>Chronological splitting respects the deployment question: learn from earlier conditions and forecast later ones. Nearby hours share operational information, so random shuffling would blur that boundary. The manifest assigns splits by target_start_utc, not by file order or forecast issue date. [P5, P8]</p>
+
+<h2 id="features">Preparing observations without future information</h2>
+<p>BTS times arrive as local clock values. The pipeline converts operational timestamps to explicit UTC, handles overnight transitions and the 2400 convention, and checks daylight-saving ambiguity. Actual times are computed as the scheduled time plus the reported delay, so a late flight that crosses midnight lands on the correct day without guessing a date from the clock value. In the repeated fall-back hour, the occurrence consistent with the scheduled block time is chosen. Stable airport identifiers support joins, while IATA codes serve as display labels. The quality report records 18 ambiguous departure times and 21 unresolved scheduled arrivals, illustrating why timestamp checks matter even when overall coverage is complete. [P5, P8]</p>
+<h3>What can enter a forecast</h3>
+<p>Historical airport-hour features summarize completed observations: departure and arrival delays, traffic, taxi times, and backlog. A departure delay becomes observable at actual gate departure; an arrival delay becomes observable at actual arrival. A flight still in the air cannot contribute to its final arrival delay. An automated test hides every event after a cutoff time, rebuilds the features, and confirms that all rows ending before the cutoff are unchanged. The previous 24 completed hours remain in their original time positions, with value and missing-hour masks for the temporal models. [P5, P6, P8]</p>
+<p>The target schedule provides future-known counts of arrivals and departures. Calendar context and airport identity help represent predictable variation across time and location. Final delay-cause fields and final aircraft assignments are not valid substitutes for forecast-time observations. In particular, BTS weather-delay attribution is retrospective; timestamped weather observations or archived forecasts were not included in this project. [P3, P5, P8]</p>
+<h3>Missing does not mean zero</h3>
+<p>A zero delay rate means observed departures were not late. A missing rate means there was no usable denominator or insufficient historical coverage. This distinction is preserved with masks and coverage variables. The data dictionary explicitly records availability rules, and labels are built separately from model inputs. The label and feature code paths count scheduled departures and cancellations independently; the cross-check found zero mismatches across all 964,080 airport-hours. [P2–P5, P8]</p>
+<figure><img src="images/fig3-target-sensitivity.png" alt="Positive prevalence by delayed-share threshold"><figcaption><b>Figure 3.</b> Training-only sensitivity analysis, holding the minimum at five eligible departures. Raising the delayed-share threshold changes positive prevalence substantially. Orange marks the adopted 30% definition. Source: target_sensitivity_train.csv. [P5]</figcaption></figure>
+<p>We chose 30% as the threshold because it keeps congestion frequent enough to learn from every airport (16-42% across the 30) while also providing a meaningful warning. At the adopted threshold, 26.5% of eligible training hours are positive. A 20% threshold would mark 45.8%, while 40% would mark 15.8%. Increasing the minimum volume from five to ten reduces the valid training-hour share from 72.2% to 63.9%. Making the minimum stricter (going from 5 to 10) would remove 8% of the labeled hours but provide not much of a benefit: the congestion share rate barely changes from 26.5% to 26.2%. These choices define which operational situations the model is asked to detect; they should be fixed before model comparison.</p>
+
+<h2 id="upstream">Measuring upstream disruption exposure</h2>
+<p>Local features describe an airport’s own recent operations. Upstream network features ask which origins are scheduled to send flights into its target hour and how those origins have recently performed. The calculation uses the full flight history, including origins outside the 30 modeled destinations. The 30-airport scope applies to the forecast destinations, not to every upstream origin. [P3]</p>
+<h3>From one route to a destination feature</h3>
+<p>For origin j and destination i, N is the number of flights scheduled to arrive in the target hour. R is the fraction of valid actual departures from j during the three hours strictly before issuance that were at least 15 minutes late. The route exposure is <b>N × R</b>. Counts are pooled across those hours rather than averaging hourly percentages, so busy and quiet hours receive appropriate weights.</p>
+<p>For example, an origin with two scheduled arrivals and a recent delayed-departure fraction of 0.40 contributes exposure 0.80. This is an index of disruption exposure, not an expected count of delayed arrivals. It does not prove that an origin caused congestion or explain the fitted model’s prediction.</p>
+<figure><img src="images/fig4-denver-exposure.png" alt="Denver upstream exposure example"><figcaption><b>Figure 4.</b> Denver development example from the presentation: issue July 16, 2025 at 22:00 UTC, +1h target. RAP contributes 1 × 1.00 = 1.00; MCO contributes 1 × 0.75 = 0.75. The map displays two modeled origins among the top five routes. [P1]</figcaption></figure>
+<p>The 11 destination features summarize scheduled arrivals, incoming and observed origins, observed and missing arrivals, observation coverage, total exposure, the weighted delay rate, maximum origin rate, maximum edge exposure, and a missing-upstream flag. Exposure shares are calculated across all observed origins before selecting a top-five display. Partial exposure must be read alongside coverage.</p>
+<p>Scheduled counts include eventual cancellations and diversions because their final outcomes are not known in advance. If arrivals exist but every origin rate is missing, exposure is missing; if there are no scheduled arrivals, exposure is zero. Behavioral tests check that changing future outcomes does not change historical features. The saved independent audit reconstructed 132 origin rates across all 44 months with zero discrepancies. [P3]</p>
+
+<h2 id="models">Models from simple benchmarks to temporal learning</h2>
+<p>The model ladder tests whether additional complexity earns its place. Persistence asks whether the last completed hour was congested. A historical-rate model asks how often the airport is congested at the relevant day and hour. Both are interpretable benchmarks, but neither adapts as flexibly as a learned combination of recent conditions. [P1, P4]</p>
+<p>Logistic regression learns a weighted combination of recent delays, traffic, and schedule features. XGBoost uses boosted decision trees to capture interactions, such as a backlog becoming more concerning when the upcoming schedule is busy. These local baselines set a demanding standard before adding temporal attention or network inputs.</p>
+<figure><img src="images/fig5-transformer-architecture.png" alt="Original local and network transformer design"><figcaption><b>Figure 5.</b> Original local and network transformer design. Both use 24 completed hours and the same temporal architecture; the network variant adds 11 upstream inputs in the future-known branch. Source: supplied Part 4 architecture figure. [P6]</figcaption></figure>
+<p>The original temporal encoder uses 30 historical features, 32 hidden units, four attention heads, and two layers. It examines the previous 24 completed hours of airport activity, with positional embeddings preserving the order of the hours. The attention mechanism allows the model to weigh information from different hours when forming a forecast, so it can use both recent conditions and patterns from earlier in the day. A CLS summary combines the historical information. The horizon decoder uses that summary, the latest hour, airport and horizon embeddings, and future-known features to produce three separate congestion probabilities. Masks preserve the position of missing information rather than removing those hours from the sequence.</p>
+<p>Alongside the original local and network transformers, we evaluated a wider transformer with greater model capacity and a three-model MLP average. The MLP flattens the 24-hour history into a fixed list of inputs, and its final prediction is the average of three models trained with different random seeds. Both the wider transformer and the MLP ensemble also use network features. To assess whether upstream information improves the original transformer, we compare the local and network variants, which use the same temporal architecture and training procedure but differ in their future-feature inputs. [P1, P4]</p>
+<h3>Training and evaluation choices</h3>
+<figure><img src="images/fig6-training-curves.png" alt="Transformer training and validation loss curves"><figcaption><b>Figure 6.</b> Original transformer training curves. Training loss falls throughout nine displayed epochs, but validation loss fluctuates; both saved checkpoints are at epoch 6. The vertical scales differ across panels. Source: supplied Part 4 figure. [P6]</figcaption></figure>
+<p>The training curves show why continued improvement on training data is not enough. After early gains, validation loss fluctuates while training loss continues to fall. Both the local and network transformers selected epoch 6 as their saved checkpoint, although training continued for nine epochs. This illustrates why the final training epoch is not automatically the best choice for predicting new data. Checkpoints were selected using validation loss rather than test performance. Labels contribute to masked binary cross-entropy and scoring, so unavailable targets are not treated as negative examples.</p>
+<p>The original model-selection process used 2025 validation data. Later wider-transformer and MLP experiments used January–June 2025 for selection, but the earlier use of the full year means that later 2025 examples remain development evidence. Saved alert cutoffs were carried unchanged into test evaluation. The test generation report states that no training or threshold changes occurred and that labels were not supplied to inference. [P4]</p>
+<h3>Ranking quality and decision quality</h3>
+<p>Average precision (AP) summarizes the precision recall tradeoff across score thresholds where higher values indicate better ranking of congested hours. Precision measures how often an alert is correct, recall measures how many congested hours are found, and F1 balances the two. Brier error averages squared probability errors, with lower values better; it reflects more than calibration alone.</p>
+<p>Comparisons use identical valid rows across all eight models within each horizon. Persistence is unavailable after some low-volume hours, so this intersection is smaller than the full eligible population. In the test set, it contains 111,428, 104,308, and 97,373 rows at +1h, +2h, and +3h. This supports fair within horizon comparisons but changes the population across horizons. [P4]</p>
+<p>Uncertainty is estimated with paired seven day block bootstrap resampling of 200 resamples over 35 blocks, retaining common observations for each model comparison. The intervals use mean AP across the three horizons and account for some temporal dependence, but they do not measure all uncertainty from retraining or future operational change. [P4]</p>
+
+<h2 id="results">Results on the held out test period</h2>
+<figure><img src="images/fig7-test-ap.png" alt="Test average precision for eight models at three horizons"><figcaption><b>Figure 7.</b> January–August 2026 test average precision, using the same available and eligible rows for all eight models within each horizon. Values are rounded from metrics_by_horizon.csv. [P4]</figcaption></figure>
+<p>The largest performance jump came from moving beyond simple historical rules. At +1h, persistence scored 0.577 AP and historical rate 0.634, compared with 0.832 for logistic regression and 0.845 for XGBoost. The MLP average led at 0.854. Relative to XGBoost, its absolute gain was approximately 0.009 AP at +1h, 0.012 at +2h, and 0.012 at +3h.</p>
+<p>The original local transformer reached 0.851, 0.837, and 0.828 AP. Its network counterpart was almost identical: 0.851, 0.837, and 0.827. The wider transformer also remained close to the original model. Attention-based models were competitive, but increased architectural complexity did not produce a large additional improvement in this comparison.</p>
+<p>Learned model AP generally declines as the horizon extends, which is consistent with a harder forecasting problem farther ahead. However, the common evaluation cohort also changes: its positive-event rate is 37.8%, 40.2%, and 42.5% across horizons. Therefore the observed differences should not be interpreted as a pure lead time experiment.</p>
+<h3>The comparison must use the correct reference rate</h3>
+<p>Across all eligible test target hours, congestion prevalence is 34.6%. On the restricted leaderboard cohorts, the corresponding no skill AP reference is approximately 0.378, 0.402, and 0.425. Every learned model clears those references. Using 0.35 for all leaderboard panels would obscure the effect of excluding hours without persistence predictions. [P4, P5]</p>
+
+<h2 id="network">What the network comparison establishes</h2>
+<figure><img src="images/fig8-bootstrap-differences.png" alt="Bootstrap differences in mean test AP"><figcaption><b>Figure 8.</b> Paired seven-day-block bootstrap differences in mean test AP across horizons, with 95% intervals. There are 200 resamples; intervals describe fixed-model comparisons on this test period. Source: test_uncertainty.json. [P4]</figcaption></figure>
+<p>The network transformer minus the local transformer has a mean AP difference of −0.00008, with a 95% interval from −0.00095 to +0.00091. The two models therefore performed almost identically, providing no clear evidence that our upstream features improved the original transformer during the test period. Connected-airport conditions may still be operationally relevant, but their inclusion did not produce a noticeable predictive gain in this setup. This conclusion is specific to the features, model architecture, airports, and test period used in our experiment.</p>
+<p>By comparison, the MLP average exceeds XGBoost by 0.01097 mean AP, with a 95% interval of 0.00915 to 0.01314. XGBoost exceeds logistic regression by 0.01611, with an interval of 0.01323 to 0.01941. The network transformer also exceeds XGBoost, but that difference changes both the model family and the input set and cannot isolate the value of network information. [P4]</p>
+<h3>Why a plausible feature may add little</h3>
+<p>Several explanations are possible. Local backlog and delay history may already summarize much of the relevant upstream disruption. A three hour average may mitigate short shocks, while sparse origins produce noisy rates. Schedule based exposure also lacks plane rotations and live reporting delays. These are hypotheses to investigate, not explanations proven by this experiment.</p>
+<p>The supplied Part 4 figure shows a small 2025 validation advantage for the network variant, followed by almost no test difference. Its test values also differ slightly from the final eight-model leaderboard because the evaluation cohorts differ. We retain the final cohort scores for headline comparison instead of mixing numbers from the two figures. [P4, P6]</p>
+<h3>A useful negative result</h3>
+<p>A feature can be meaningful to an analyst without improving a model. The exposure ranking remains useful for examining incoming conditions, but it should not be presented as an explanation of why the MLP issued an alert. Future experiments should vary the upstream window, compare network-enhanced baselines, and repeat training with multiple seeds under a shared validation protocol.</p>
+
+<h2 id="alerts">From predicted risk to operational alerts</h2>
+<div class="tw"><table><tr><th>+1h test model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Brier</th><th>Alerts/day</th></tr>
+<tr><td>XGBoost</td><td>0.725</td><td>0.780</td><td>0.752</td><td>0.129</td><td>8.4</td></tr>
+<tr><td>Local transformer</td><td>0.708</td><td>0.816</td><td>0.758</td><td>0.127</td><td>9.2</td></tr>
+<tr><td>Network transformer</td><td>0.714</td><td>0.808</td><td>0.758</td><td>0.127</td><td>8.5</td></tr>
+<tr><td>Wider transformer</td><td>0.720</td><td>0.803</td><td>0.759</td><td>0.126</td><td>8.2</td></tr>
+<tr><td><b>MLP average</b></td><td>0.736</td><td>0.785</td><td>0.760</td><td>0.125</td><td>7.8</td></tr></table></div>
+<p><small><b>Table 1.</b> Test metrics at each package’s saved cutoff. Alerts/day means alerts per airport per UTC day, counted over all available predictions, including targets without scorable outcomes. Classification metrics use the common eligible cohort. [P4]</small></p>
+<p>The MLP average combines the best +1h F1 and lowest Brier error in this group. Its precision of 0.736 means that about 74% of its alerts on the scored cohort correspond to congested hours, while recall of 0.785 means it detects about 78% of the congested hours in that cohort. These are retrospective operating characteristics, not guarantees for a future deployment.</p>
+<p>The MLP also issues fewer alerts than XGBoost in the saved evaluation, but the cutoffs were selected on different validation windows. We cannot attribute the workload difference solely to model quality. A fair operational trial would choose cutoffs on a shared validation period and compare recall and false alarms at the same alert budget. Alert counts and scored-cohort precision should not be multiplied to estimate total false alerts, because their denominators differ.</p>
+<figure><img src="images/fig9-prevalence-shift.png" alt="Positive prevalence in training, validation and test"><figcaption><b>Figure 9.</b> Positive prevalence among all eligible target hours rises from 26.5% in training to 28.0% in validation and 34.6% in test. This is a population shift, not a matched-cohort performance plot. Source: data_quality_report.json. [P5]</figcaption></figure>
+<p>The rise in congestion prevalence means a threshold that worked well in 2025 may not produce the desired workload in 2026 or beyond. Monitoring should track probability reliability, missed events, false alarms, and missing predictions by airport and horizon. Recalibration and threshold revisions should use new development data without repeatedly optimizing against the original held out test set.</p>
+
+<h2 id="dashboard">Using the dashboard to inspect a forecast</h2>
+<p>The dashboard turns model outputs into a practical investigation sequence. Choose a forecast time, model, and horizon to compare national observed congestion with predicted risk, then inspect an airport and its incoming or outgoing routes. Dashboard outcomes belong to the retrospective replay, while the prediction and upstream context are constructed from the issue time. [P1, P4]</p>
+<figure><img src="images/fig10-dashboard-replay.png" alt="Dashboard replay for Denver"><figcaption><b>Figure 10.</b> Saved Denver development replay: issued July 16, 2025 at 22:00 UTC for the 23:00–00:00 target hour. The left map shows observed congestion and eventual route delays; the right shows network-transformer risk with upstream context. It is not a live deployment or held-out test illustration. Source: supplied dashboard screenshot. [P6]</figcaption></figure>
+<p>For this target, the replay reports 85 delayed departures out of 95 eligible Denver departures, or 89.5%, and 22 of 30 airports marked congested. The left-hand route delays are known after the fact. They should not be mistaken for information available to the forecast. The right hand exposure uses scheduled arrivals and origins’ prior three-hour delayed departure fractions.</p>
+<p>A separate Denver example in the presentation, July 1, 2025, shows why a high score is not a certainty: the +1h MLP average gives a correct warning at 01:00 UTC with probability 0.707 and a false alarm at 02:00 with probability 0.618. Those cases illustrate decision behavior; two selected hours cannot establish general model quality. [P1]</p>
+<h3>Potential operational use</h3>
+<p>A prospective pilot could use the scores to prioritize analyst attention and checks of staffing, rotations, gate pressure, and passenger communication. The operational response should remain a separate decision informed by local constraints. This project did not measure reduced delay minutes, cost savings, or a causal benefit from taking action on alerts.</p>
+<p>The pilot should log the exact inputs visible, the model version, probability, cutoff, human response, and eventual outcome. That record would make it possible to distinguish a weak forecast from a useful forecast that was ignored, or an apparent false alarm followed by an effective intervention.</p>
+
+<h2 id="lessons">Lessons and next steps</h2>
+<h3>What we learned</h3>
+<p>First, careful target and time definitions are central to the project. An airport-hour label is only meaningful when its denominator, scheduled-time assignment, and missingness rules are explicit. Second, strong learned baselines deliver most of the improvement over persistence and historical rates. Third, the best-performing temporal model need not use attention: the three-model MLP average ranked highest in this study.</p>
+<p>The direct network ablation is equally informative. We built a transparent exposure measure, but it did not clearly improve the original transformer. This prevents the dashboard’s visually compelling route relationships from being mistaken for evidence of incremental predictive value.</p>
+<h3>Limits of the evidence</h3>
+<p>The target is a late departure proxy, not a direct measurement of runway or gate congestion. It excludes cancellations from the label denominator and excludes low-volume hours from scoring. The common-model intersection shows narrow coverage, particularly at longer horizons, so the leaderboard does not describe every airport hour equally.</p>
+<p>The analysis is retrospective. Schedules are assumed known in advance, although historical schedule revisions are absent. The dataset configuration approximates cancellation knowledge at scheduled departure and diversion knowledge at scheduled arrival. Network departure outcomes are treated as immediately available after actual departure, without a reporting lag model. These assumptions require prospective validation. [P3, P5]</p>
+<p>The original transformer ablation reflects one training seed; bootstrap intervals resample test time blocks, not training runs. Baseline dataset-version metadata is recorded as unknown in the registry, and matching saved keys and labels cannot establish the provenance of the training inputs. Model-package provenance and complete training settings should be archived with the reproducibility release. [P4]</p>
+<h3>A focused continuation</h3>
+<p>The next study should compare models under a shared validation window and alert budget, examine airport-level errors, and repeat the local-versus-network comparison across seeds. It should test different upstream lookbacks, add timestamped weather information, and consider aircraft rotations where availability can be verified. Extending the test period across a full year would also help assess seasonality.</p>
+<p>The leading candidate for a prospective pilot is the MLP average, with XGBoost retained as a strong reference. The pilot’s success criterion should combine forecast quality with a practical workload and a measurable operational outcome. The central result is encouraging: recent local operations and known schedules contain substantial information about near-term departure congestion, while the incremental value of the present upstream feature set remains unproven.</p>
+
+<h2 id="repro">Reproducibility and source guide</h2>
+<p>The data release is identified as v1.0_2023-01_2026-08 with pipeline version 1.0.2. Keep the manifest, checksums, ordered feature lists, model packages, preprocessing, thresholds, and prediction keys together. Every merge should use airport_id, forecast_time_utc, and horizon_h as appropriate, with target_start_utc checked against the forecast horizon. [P3–P5]</p>
+
+<h3>Reproducing the data pipeline</h3>
+<p>The Part 1 pipeline rebuilds every shared input from the raw BTS files with one command. It runs in a project-specific Python 3.13 environment; pinned minimum versions are in requirements.txt (pandas, NumPy, pyarrow, timezonefinder, PyYAML, Matplotlib, requests, pytest). Use this environment rather than a base Anaconda installation, because older pyarrow versions cannot read the Parquet files the pipeline writes.</p>
+<p>All settings live in config/project_config.yaml: the frozen month range (2023-01 to 2026-08), split boundaries, the 30-airport selection rule, forecast horizons, and the target definition. Changing any of them requires a new dataset version. config/airport_overrides.csv records the one manual airport fix (PBI).</p>
+<pre>python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest -q tests
+python -m src.data_pipeline --config config/project_config.yaml --download
+python -m src.part1_figures --config config/project_config.yaml</pre>
+<p>The tests run on synthetic files in the exact BTS format, with known true timestamps, and check timestamp reconstruction, duplicate handling, leakage, label recomputation and output schemas. The --download flag fetches the 44 monthly files from TranStats. If scripted downloads are refused, the monthly “Prezipped File” downloads can be placed in data/raw/ by hand. Months already cleaned are reused unless the raw file’s checksum or the pipeline version changes.</p>
+<p>A successful build writes the outputs listed in the data dictionary to data/processed/, and its quality report should show 44 of 44 months, 25,657,311 flights, zero duplicates, zero flights without a time zone, zero feature–label mismatches, 964,080 airport-hour rows and 2,892,060 forecast rows. dataset_manifest.json records SHA-256 checksums for every input and output; matching checksums confirm an identical rebuild. Because OurAirports is updated continuously, a fresh download may differ from the archived copy; its checksum is recorded in the manifest. The development sample bundle can be regenerated with python -m src.data_pipeline --sample-only. [P5, P8]</p>
+
+<h3>Reproducing the network features</h3>
+<p>The Part 2 README gives an executable workflow using Python 3.12 and its pinned requirements. Run these commands from processed/part2: execute the behavioral tests, build against the full canonical flight history, validate saved outputs, and regenerate figures. The sample forecast index is suitable for a smoke run; the limited sample flight file is not a complete history of upstream origins.</p>
+<pre>python -m unittest discover -s tests -v
+python src/network_features.py --processed-dir .. --sample-index \
+  --output-dir data/sample_features
+python src/validate_outputs.py
+python src/make_figures.py</pre>
+<p>The saved Part 2 validation report supports complete forecast coverage and unique keys. The Part 5 test-generation report records reproduction of the original transformer decisions, with maximum absolute probability differences below 3 × 10⁻⁷. These checks verify aspects of saved inference; they do not replace a fully documented training rerun. [P3, P4]</p>
+
+<h3>Reproducing the baseline models</h3>
+<p>The Part 3 notebook rebuilds the four baseline families from the canonical Part 1 files. Run it from the processed folder, which must contain airport_hour.parquet, forecast_index.parquet, and labels.parquet. Part 2’s network_features.parquet is optional. If it is absent, only the local-only models are trained. The notebook writes the reusable module src/baseline_models.py itself, so no other code files are needed.</p>
+<p>The notebook reads only y_true and target_valid from the labels table. An assertion blocks any other outcome column (such as n_eligible, delay15_rate, or outcome_final_utc) from the feature lists. Historical features use completed hours only: hour [h, h+1) becomes available at forecast times of h+1 or later, and missing hours stay missing instead of being compressed. Rows with data_available false are masked, and arrival and backlog columns are masked when coverage_complete is false.</p>
+<p>Preprocessing is fit on the training split only (median imputation with missing indicators and standardization for logistic regression). Hyperparameters are chosen on validation average precision: C in {0.01, 0.1, 1} for logistic regression, and tree depth in {3, 5} and learning rate in {0.05, 0.1} for XGBoost, with early stopping on validation. The random seed is 42. Alert thresholds maximize F1 on the validation split for each horizon, and persistence uses a fixed 0.5. Each model package under artifacts/models/&lt;model_name&gt;/ holds the fitted model, preprocessing, ordered feature schema, metadata, thresholds, package versions, and a small smoke-test input and expected output. [P7]</p>
+
+<h3>Reproducing the temporal models</h3>
+<p>The Part 4 package contains the trained local and network transformers, saved predictions, preprocessing information, model settings, and CPU inference examples. Each model uses the previous 24 completed airport hours and produces separate congestion probabilities for one, two, and three hours ahead. The local transformer uses airport-specific inputs, while the network transformer also includes upstream features. The saved packages and smoke-test examples can be used to verify that inference reproduces the recorded predictions. [P4]</p>
+<p>Part 5 brings together the models from the earlier parts, compares their predictions, and displays the results in one dashboard. The original Part 5 package compared all eight models on the 2025 validation data. For the January–August 2026 held-out test period, only the original local and network transformers had saved predictions.</p>
+<p>The Part 5 update generates the six missing test prediction files from the saved packages for the four baselines and two tuned models. It also checks that it can reproduce the original transformers’ saved test predictions. The models and alert thresholds stay fixed, and actual outcomes are joined to the predictions after inference. This allows all eight models to be compared on the same eligible test rows within each forecast horizon. [P4]</p>
+<p>To reproduce Part 5, copy the part5 folder inside part5_update into the project root to update the existing Part 5 files. Run the commands below from the project root using the existing Python 3.13 dashboard environment in order to load any existing data and saved model packages. Once all models report OK after verification, generate the Jan–Aug 2026 test predictions and reconstruct the evaluation outputs.</p>
+<p><b>Loaded Python 3.13 environment code (Part 5 run commands):</b></p>
+<pre>python part5/src/generate_test_predictions.py --period check
+python part5/src/generate_test_predictions.py
+python part5/src/build_sample.py
+python part5/tests/test_evaluation.py
+python part5/tests/test_app.py
+python -m streamlit run part5/app/app.py --server.address 127.0.0.1</pre>
+<p>These evaluation outputs would produce an eight-model test ranking, bootstrap uncertainty estimates, and include a comparison figure. In order to view the final test comparison, select “Held-out test · all eight models.”</p>
+
+<h3>Project evidence</h3>
+<p>[P1] Airport Under Pressure Team Presentation (1).pdf. Final narrative, 14 slides; test headline results and Denver examples.</p>
+<p>[P2] Adv ML Project Outline (2).pdf. Team assignments, target contract, chronological split, and planned implementation. Plans are not treated as proof of completion.</p>
+<p>[P3] processed/part2/README.md; data/features/feature_manifest.json; validation_report.json; src/network_features.py; tests/test_network_features.py. Network definitions, availability rules, and recorded validation.</p>
+<p>[P4] part5/RESULTS.md; model_registry.json; artifacts/metrics/metrics_by_horizon.csv; test_uncertainty.json; artifacts/predictions/generation_test_report.json. Final common-cohort metrics, registry, uncertainty, and inference checks. part5_update/HOW_TO_RUN.md.</p>
+<p>[P5] processed/dataset_manifest.json; data_quality_report.json; data_dictionary.csv; target_sensitivity_train.csv. Data inventory, definitions, quality checks, and training-only target sensitivity.</p>
+<p>[P6] Supplied figure bundles ending 222054Z, 222107Z, and 222124Z. Part 4 architecture and training figures, dashboard replay, and Part 1 coverage figure.</p>
+<p>[P7] processed/part3_baselines_walkthrough.ipynb; src/baseline_models.py; artifacts/models/*/ (feature_schema.json, model_metadata.json, thresholds.json, environment.txt); artifacts/predictions/baseline_validation_predictions.parquet, baseline_test_predictions.parquet, baseline_training_log.csv; Part_3_Walk_through.md. Baseline definitions, saved packages, and validation-selected thresholds.</p>
+<p>[P8] src/data_pipeline.py; src/part1_figures.py; tests/; config/project_config.yaml; README_part1.md. Data pipeline, figures, tests and configuration.</p>
+
+<h3>Local project entry points</h3>
+<p>The network walkthrough is processed/part2/notebooks/part2_network_walkthrough.ipynb; its portable bundle is processed/part2/Part2_Walkthrough.zip. Dashboard code is part5/app/app.py, with evaluation logic in part5/src/evaluation.py. Paths are relative to the ML Airplane Project folder.</p>
+
+<h2 id="refs">References</h2>
+<p>[R1] Fleurquin, P., Ramasco, J. J., and Eguíluz, V. M. (2013). Systemic delay propagation in the US airport network. <i>Scientific Reports</i>, 3, 1159. <a href="https://doi.org/10.1038/srep01159">doi.org/10.1038/srep01159</a></p>
+<p>[R2] Chen, T., and Guestrin, C. (2016). XGBoost: A Scalable Tree Boosting System. KDD 2016. <a href="https://arxiv.org/abs/1603.02754">arxiv.org/abs/1603.02754</a></p>
+<p>[R3] Vaswani, A., et al. (2017). Attention Is All You Need. <a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a></p>
+<p>[R4] Bureau of Transportation Statistics. Reporting Carrier On-Time Performance. <a href="https://www.transtats.bts.gov/ONTIME/">transtats.bts.gov</a></p>
+<p>[R5] OurAirports. Open airport data. <a href="https://github.com/davidmegginson/ourairports-data">github.com/davidmegginson/ourairports-data</a></p>
+<p>External references provide background and source documentation. Reported project scores, sample sizes, and uncertainty estimates come from the project artifacts identified in the source guide, not from external benchmarks.</p>
+<footer>Airport Under Pressure · Advanced Machine Learning project</footer>
+</main>
+<script>
+document.querySelectorAll('img').forEach(function(i){
+  function ph(){var d=document.createElement('div');d.className='ph';d.textContent='Upload '+i.getAttribute('src');i.replaceWith(d)}
+  if(i.complete&&i.naturalWidth===0)ph();else i.addEventListener('error',ph);
+});
+</script>
+</body>
+</html>
