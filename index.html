@@ -13,8 +13,12 @@ body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.75 Georgia,serif}
 nav,figcaption,table,.meta,.ph{font-family:Helvetica,Arial,sans-serif}
 h1,h2,h3{font-family:"Fredoka","Trebuchet MS",Verdana,sans-serif;font-weight:600;letter-spacing:.2px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 32px}
-header{background:var(--bg);border-bottom:1px solid var(--line);padding:0 0 28px;text-align:center;overflow:hidden}
-header img{display:block;width:100vw;max-width:none;margin:0 0 24px calc(50% - 50vw);border-radius:0}
+header{background:var(--bg);border-bottom:1px solid var(--line);padding:40px 0 32px}
+.hero{display:flex;align-items:center;gap:40px}
+.hero-text{flex:1;text-align:left}
+.hero-fig{flex:0 0 38%;margin:0}
+.hero-fig img{width:100%;height:auto}
+@media(max-width:800px){.hero{flex-direction:column}.hero-fig{flex-basis:auto;width:100%}}
 h1{font-size:clamp(34px,6vw,52px);line-height:1.1;margin:0 0 10px;color:var(--navy)}
 .sub{font-size:21px;color:var(--acc);margin:0 0 14px}.meta{font-size:15px;color:var(--mut);margin:0}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
@@ -34,12 +38,16 @@ footer{margin:64px 0 40px;font:14px/1.5 Helvetica,Arial,sans-serif;color:var(--m
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<img src="images/header-network.png" alt="The 120 busiest directed training routes among the 30 selected airports">
+<header><div class="wrap hero">
+<div class="hero-text">
 <h1>Airport Under Pressure</h1>
 <p class="sub">Forecasting departure congestion one to three hours ahead</p>
 <p class="meta">Jessica North · Julia Fang · Samantha Feinberg · Daksh Manojkumar Prajapati · Jeeva Srinivasan</p>
-<p class="meta" style="margin-top:14px"><em>Header image. The 120 busiest directed training routes among the 30 selected airports. Route width represents scheduled traffic; features retain origins across the wider network.</em></p>
+</div>
+<figure class="hero-fig">
+<img src="images/header-network.png" alt="The 120 busiest directed training routes among the 30 selected airports">
+<figcaption><b>Header image.</b> The 120 busiest directed training routes among the 30 selected airports. Route width represents scheduled traffic; features retain origins across the wider network. Source: Part 2 network visualization. [P3]</figcaption>
+</figure>
 </div></header>
 <nav><div class="wrap">
 <a href="#abstract">Abstract</a><a href="#why">Why</a><a href="#background">Background</a><a href="#data">Data</a><a href="#definition">Definition</a><a href="#features">Features</a><a href="#upstream">Upstream</a><a href="#models">Models</a><a href="#results">Results</a><a href="#network">Network</a><a href="#alerts">Alerts</a><a href="#dashboard">Dashboard</a><a href="#lessons">Lessons</a><a href="#repro">Reproducibility</a><a href="#refs">References</a>
