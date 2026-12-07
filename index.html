@@ -12,14 +12,15 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.75 Georgia,serif}
 nav,figcaption,table,.meta,.ph{font-family:Helvetica,Arial,sans-serif}
 h1,h2,h3{font-family:"Fredoka","Trebuchet MS",Verdana,sans-serif;font-weight:600;letter-spacing:.2px}
-.wrap{max-width:820px;margin:0 auto;padding:0 20px}
-header{background:var(--bg);border-bottom:1px solid var(--line);padding:40px 0 28px;text-align:center}
-header img{max-width:100%;border-radius:10px;margin-bottom:24px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 32px}
+header{background:var(--bg);border-bottom:1px solid var(--line);padding:0 0 28px;text-align:center;overflow:hidden}
+header img{display:block;width:100vw;max-width:none;margin:0 0 24px calc(50% - 50vw);border-radius:0}
 h1{font-size:clamp(34px,6vw,52px);line-height:1.1;margin:0 0 10px;color:var(--navy)}
 .sub{font-size:21px;color:var(--acc);margin:0 0 14px}.meta{font-size:15px;color:var(--mut);margin:0}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
 nav a{display:inline-block;padding:12px 11px;font-size:14px;color:var(--mut);text-decoration:none}
 nav a:hover{color:var(--acc)}
+nav .wrap{max-width:1300px;text-align:center}
 h2{font-size:30px;color:var(--navy);margin:56px 0 12px;padding-top:8px;border-top:3px solid var(--acc);display:inline-block}
 h3{font-size:21px;margin:30px 0 6px}a{color:var(--acc)}
 figure{margin:32px 0}figure img{max-width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin:auto}
